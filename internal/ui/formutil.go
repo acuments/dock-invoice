@@ -18,8 +18,8 @@ func formStack(items ...fyne.CanvasObject) fyne.CanvasObject {
 	return stack(spaceLg, items...)
 }
 
-// pathPickerRow is Choose… + path label, used for logo/signature/output paths.
-func pathPickerRow(btn *widget.Button, pathLabel *widget.Label) fyne.CanvasObject {
+// pathPickerRow is the picker buttons + path label, used for logo/signature/output paths.
+func pathPickerRow(btn fyne.CanvasObject, pathLabel *widget.Label) fyne.CanvasObject {
 	pathLabel.Importance = widget.LowImportance
 	pathLabel.Wrapping = fyne.TextTruncate
 	return container.NewBorder(nil, nil, btn, nil, pathLabel)

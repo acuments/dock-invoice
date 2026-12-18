@@ -10,3 +10,5 @@
 # Local dev data — real invoices, org DBs, reference photos (never commit)
 testdata
 marketing
+# Data of development and test runs (see internal/devenv)
+/.devdata/

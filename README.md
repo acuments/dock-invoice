@@ -120,7 +120,7 @@ PNGs to `testdata/visual/` (gitignored). For committed doc screenshots use
 combine it with `INVOICER_THEME=dark` to check the dark palette:
 
 ```sh
-INVOICER_THEME=dark INVOICER_VISUAL_DIR=/tmp/dark go test -run TestVisual_Screens ./internal/ui
+INVOICER_THEME=dark INVOICER_VISUAL_DIR="$PWD/.devdata/dark" go test -run TestVisual_Screens ./internal/ui
 ```
 
 ## Requirements
@@ -161,12 +161,17 @@ open dist/Dock\ Invoice\ Generator.app
 
 The packaged app is what you ship to customers; it embeds `Icon.png` into the bundle.
 
-The database and config live at `os.UserConfigDir()/InvoiceGenerator/invoicer.db` (e.g.
+**Runs from source use separate data.** `go run .`, a plain `go build` binary in the codebase, and
+`go test ./...` keep their databases, PDFs and temporary files in `.devdata/` at the root of the
+codebase. Git ignores this folder. These runs do not touch your real invoices. Delete `.devdata/` to
+start again with empty data. Only packaged builds (the `release` build tag) use the folders below.
+
+In a packaged build, the database and config live at `os.UserConfigDir()/InvoiceGenerator/invoicer.db` (e.g.
 `~/Library/Application Support/InvoiceGenerator/invoicer.db` on macOS). Override the path — e.g. for
 a scratch/test run — with:
 
 ```sh
-INVOICER_DB_PATH=/tmp/scratch.db go run .
+INVOICER_DB_PATH=.devdata/scratch.db go run .
 ```
 
 ### Multiple organizations
@@ -202,7 +207,7 @@ explicit path means that file, not "whichever organization was last open".
 ### Dev-only: render a fixture straight to PDF, no UI
 
 ```sh
-go run . --render-fixture fixtures/sample_invoice.json --out /tmp/out.pdf
+go run . --render-fixture fixtures/sample_invoice.json --out .devdata/out.pdf
 ```
 
 This is the fastest way to iterate on the PDF layout without going through the UI or a database —
@@ -382,6 +387,9 @@ If you have [multiple organizations](#multiple-organizations), back up the whole
 `organizations.json`, and **About → Back up data…** only copies the organization currently open.
 
 Generated PDFs are stored separately in the output folder you choose under **Settings → Company** (default: `~/Documents/Invoices`).
+Each organization that you add later uses its own subfolder by default, for example
+`~/Documents/Invoices/second-business`. Thus two organizations with the same invoice number do not
+overwrite the PDF files of each other.
 
 ### In the app
 

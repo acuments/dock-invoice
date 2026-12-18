@@ -23,8 +23,10 @@ import (
 type SettingsScreen struct {
 	win      fyne.Window
 	settings model.Settings
-	onSave   func(model.Settings) error
-	root     fyne.CanvasObject
+	// defaultOutputDir is the folder name shown when no folder is chosen.
+	defaultOutputDir string
+	onSave           func(model.Settings) error
+	root             fyne.CanvasObject
 
 	logoPathLabel  *widget.Label
 	sigPathLabel   *widget.Label
@@ -34,8 +36,8 @@ type SettingsScreen struct {
 
 // NewSettingsScreen builds the Settings screen over a copy of settings.
 // Nothing is persisted until Save is clicked.
-func NewSettingsScreen(win fyne.Window, settings model.Settings, onSave func(model.Settings) error) *SettingsScreen {
-	s := &SettingsScreen{win: win, settings: settings, onSave: onSave}
+func NewSettingsScreen(win fyne.Window, settings model.Settings, defaultOutputDir string, onSave func(model.Settings) error) *SettingsScreen {
+	s := &SettingsScreen{win: win, settings: settings, defaultOutputDir: defaultOutputDir, onSave: onSave}
 	s.build()
 	return s
 }
@@ -162,6 +164,13 @@ func (s *SettingsScreen) buildCompanySection() fyne.CanvasObject {
 		d.Show()
 	})
 
+	// Clear both copies of the path: sellerFromSettings falls back to the
+	// top-level field when the Company field is empty.
+	logoRemoveBtn := widget.NewButton("Remove", func() {
+		c.LogoPath, s.settings.LogoPath = "", ""
+		s.logoPathLabel.SetText("No logo chosen")
+	})
+
 	s.sigPathLabel = widget.NewLabel(firstNonEmpty(c.SignaturePath, "No signature chosen"))
 	sigBtn := widget.NewButton("Choose…", func() {
 		d := dialog.NewFileOpen(func(rc fyne.URIReadCloser, err error) {
@@ -177,7 +186,12 @@ func (s *SettingsScreen) buildCompanySection() fyne.CanvasObject {
 		d.Show()
 	})
 
-	s.outputDirLabel = widget.NewLabel(firstNonEmpty(s.settings.OutputDir, "Documents/Invoices (default)"))
+	sigRemoveBtn := widget.NewButton("Remove", func() {
+		c.SignaturePath, s.settings.SignaturePath = "", ""
+		s.sigPathLabel.SetText("No signature chosen")
+	})
+
+	s.outputDirLabel = widget.NewLabel(firstNonEmpty(s.settings.OutputDir, s.defaultOutputDir+" (default)"))
 	outputDirBtn := widget.NewButton("Choose…", func() {
 		d := dialog.NewFolderOpen(func(lu fyne.ListableURI, err error) {
 			if err != nil || lu == nil {
@@ -214,8 +228,8 @@ func (s *SettingsScreen) buildCompanySection() fyne.CanvasObject {
 	)
 
 	assets := formStack(
-		fieldWithHint("Logo", pathPickerRow(logoBtn, s.logoPathLabel), "PNG or JPEG, used on the PDF header"),
-		fieldWithHint("Signature", pathPickerRow(sigBtn, s.sigPathLabel), "PNG or JPEG, used above the authorised signatory"),
+		fieldWithHint("Logo", pathPickerRow(row(spaceSm, logoBtn, logoRemoveBtn), s.logoPathLabel), "PNG or JPEG, used on the PDF header"),
+		fieldWithHint("Signature", pathPickerRow(row(spaceSm, sigBtn, sigRemoveBtn), s.sigPathLabel), "PNG or JPEG, used above the authorised signatory"),
 		fieldWithHint("PDF output folder", pathPickerRow(outputDirBtn, s.outputDirLabel), "Where Save and View PDF write invoice files"),
 	)
 
@@ -245,12 +259,12 @@ func (s *SettingsScreen) buildBankSection() fyne.CanvasObject {
 	ifsc.OnChanged = func(v string) { b.IFSC = v }
 
 	bankName := widget.NewEntry()
-	bankName.SetPlaceHolder("e.g. IDFC First Bank")
+	bankName.SetPlaceHolder("e.g. State Bank of India")
 	bankName.SetText(b.BankName)
 	bankName.OnChanged = func(v string) { b.BankName = v }
 
 	branchName := widget.NewEntry()
-	branchName.SetPlaceHolder("e.g. Parrys Branch")
+	branchName.SetPlaceHolder("e.g. Main Branch")
 	branchName.SetText(b.BranchName)
 	branchName.OnChanged = func(v string) { b.BranchName = v }
 

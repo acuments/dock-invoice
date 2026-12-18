@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"dock-invoice/internal/devenv"
 	"dock-invoice/internal/model"
 	"dock-invoice/internal/money"
 	"dock-invoice/internal/pdf"
@@ -46,7 +47,18 @@ func main() {
 // Closing goes through the App rather than the database opened here: switching
 // organizations replaces that handle, so the database open at exit is not
 // necessarily this one.
+//
+// A run from source uses a data folder inside the codebase instead, so that
+// development work cannot touch real invoices (see internal/devenv).
 func runGUI() error {
+	devDir, err := devenv.UseForDevRun()
+	if err != nil {
+		return err
+	}
+	if devDir != "" {
+		fmt.Fprintf(os.Stderr, "dock-invoice: development run, all data is in %s\n", devDir)
+	}
+
 	ws, err := ui.OpenWorkspace()
 	if err != nil {
 		return err

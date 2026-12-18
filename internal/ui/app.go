@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 
 	"fyne.io/fyne/v2"
@@ -216,7 +217,8 @@ func (a *App) buildSettingsContainer() fyne.CanvasObject {
 	// patternEntry/declEntry in settings.go), which would otherwise take
 	// effect in the running app immediately instead of only after "Save
 	// Settings" is pressed.
-	screen := NewSettingsScreen(a.win, cloneSettings(a.settings), a.saveSettings)
+	defaultDir := path.Join("Documents/Invoices", a.outputSubdir())
+	screen := NewSettingsScreen(a.win, cloneSettings(a.settings), defaultDir, a.saveSettings)
 	return screen.Container()
 }
 
@@ -351,7 +353,7 @@ func (a *App) renderAndSave(inv model.Invoice) (string, error) {
 	}
 	outDir := a.settings.OutputDir
 	if outDir == "" {
-		outDir, err = defaultOutputDir()
+		outDir, err = a.defaultOutputDir()
 		if err != nil {
 			return "", err
 		}
@@ -380,6 +382,32 @@ func defaultOutputDir() (string, error) {
 		return "", fmt.Errorf("resolve home directory for default output folder: %w", err)
 	}
 	return filepath.Join(home, "Documents", "Invoices"), nil
+}
+
+// defaultOutputDir returns the default PDF folder for the open organization.
+// PDF files are named after the invoice number only, and two organizations can
+// use the same number. Each added organization thus gets its own subfolder, so
+// that one company cannot overwrite the PDF of another. The organization on
+// the legacy database keeps the top folder, where its PDFs already are.
+func (a *App) defaultOutputDir() (string, error) {
+	dir, err := defaultOutputDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, a.outputSubdir()), nil
+}
+
+// outputSubdir returns the subfolder of the open organization, or "" when it
+// uses the top folder. It uses the ID because a rename does not change the ID.
+func (a *App) outputSubdir() string {
+	if a.orgs == nil {
+		return ""
+	}
+	o, ok := a.orgs.Active()
+	if !ok || o.DBFile == LegacyDBFileName {
+		return ""
+	}
+	return sanitizeFilename(o.ID)
 }
 
 func sanitizeFilename(s string) string {

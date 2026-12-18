@@ -234,12 +234,13 @@ build_resolve_fyne_cross_workdir() {
       if command -v rsync >/dev/null 2>&1; then
         rsync -a \
           --exclude 'dist/' \
+          --exclude '.devdata/' \
           --exclude 'fyne-cross/' \
           --exclude '.git/' \
           "$BUILD_ROOT/" "$FYNE_CROSS_WORK_ROOT/"
       else
         tar -C "$BUILD_ROOT" \
-          --exclude='dist' --exclude='fyne-cross' --exclude='.git' \
+          --exclude='dist' --exclude='.devdata' --exclude='fyne-cross' --exclude='.git' \
           -cf - . | tar -C "$FYNE_CROSS_WORK_ROOT" -xf -
       fi
       return 0
@@ -267,6 +268,7 @@ build_package_fyne_cross() {
     cd "$FYNE_CROSS_WORK_ROOT"
     # amd64 covers most Windows/Linux PCs; skip arm64 to halve cross-build time.
     "$FYNE_CROSS_CMD" "$os" -arch=amd64 -app-id "$APP_ID" -icon "$APP_ICON" \
+      -tags release \
       -env GOTOOLCHAIN=auto
   )
   build_sync_fyne_cross_output_back

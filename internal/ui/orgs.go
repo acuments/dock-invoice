@@ -172,7 +172,7 @@ func (a *App) showManageOrgs() {
 			body.Add(a.orgRow(o, d, refresh))
 		}
 		body.Add(rule())
-		body.Add(a.addOrgRow(refresh))
+		body.Add(a.addOrgRow(d, refresh))
 		body.Refresh()
 	}
 	refresh()
@@ -216,7 +216,7 @@ func (a *App) orgRow(o org.Organization, d *dialog.CustomDialog, refresh func())
 }
 
 // addOrgRow renders the "add an organization" control.
-func (a *App) addOrgRow(refresh func()) fyne.CanvasObject {
+func (a *App) addOrgRow(d *dialog.CustomDialog, refresh func()) fyne.CanvasObject {
 	entry := widget.NewEntry()
 	entry.SetPlaceHolder("New organization name")
 
@@ -239,9 +239,13 @@ func (a *App) addOrgRow(refresh func()) fyne.CanvasObject {
 			"Open "+o.Name+"?",
 			"It starts empty. Open it now to fill in company, bank and numbering settings?",
 			func(ok bool) {
-				if ok {
-					a.confirmOrgSwitch(o)
+				if !ok {
+					return
 				}
+				// Close the manage dialog first, as the Open button does.
+				// Its rows still mark the previous organization as open.
+				d.Hide()
+				a.confirmOrgSwitch(o)
 			},
 			a.win,
 		)
