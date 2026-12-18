@@ -386,7 +386,7 @@ func (d *doc) drawBankAndSignature(inv *model.Invoice, result calc.InvoiceResult
 
 	rowY := y0 + pad + 5.5
 	// labelW/valueW fit every two-column value here except the UPI VPA: a
-	// realistic VPA ("rajenderelectricals@rbl" at 8pt) measures ~30.7mm,
+	// realistic VPA ("exampleelectricals@bank" at 8pt) measures ~33.7mm,
 	// wider than this 25mm cell, and fpdf's CellFormat does not clip — it
 	// would print straight over the "Swift Code:" label that used to sit at
 	// x2. SWIFT/BIC codes are always <=11 chars and never overflow, so only

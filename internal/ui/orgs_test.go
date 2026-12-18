@@ -297,7 +297,7 @@ func TestLegacyOrgName_BorrowsConfiguredCompanyName(t *testing.T) {
 		t.Fatalf("store.Open: %v", err)
 	}
 	if err := db.SaveSettings(model.Settings{
-		Company: model.Company{Name: "Rajender Electricals"},
+		Company: model.Company{Name: "Example Electricals"},
 	}); err != nil {
 		t.Fatalf("SaveSettings: %v", err)
 	}
@@ -307,8 +307,8 @@ func TestLegacyOrgName_BorrowsConfiguredCompanyName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("org.Load: %v", err)
 	}
-	if got := legacyOrgName(reg); got != "Rajender Electricals" {
-		t.Errorf("legacyOrgName = %q, want %q", got, "Rajender Electricals")
+	if got := legacyOrgName(reg); got != "Example Electricals" {
+		t.Errorf("legacyOrgName = %q, want %q", got, "Example Electricals")
 	}
 }
 

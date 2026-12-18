@@ -144,7 +144,7 @@ func TestAdoptLegacy_KeepsExistingDatabaseInPlace(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 
-	o, err := r.AdoptLegacy("Rajender Electricals", "invoicer.db")
+	o, err := r.AdoptLegacy("Example Electricals", "invoicer.db")
 	if err != nil {
 		t.Fatalf("AdoptLegacy: %v", err)
 	}

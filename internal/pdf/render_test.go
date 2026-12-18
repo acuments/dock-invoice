@@ -367,7 +367,7 @@ func TestRender_LongBillingAddress_WrapsWithinColumn(t *testing.T) {
 // overran the "Swift Code:" label: drawBankAndSignature used to pack UPI ID
 // and Swift Code into one row with a fixed 25mm value cell, and fpdf's
 // CellFormat does not clip — a realistic VPA like
-// "rajenderelectricals@rbl" (30.67mm at 8pt) printed straight over the
+// "exampleelectricals@bank" (33.67mm at 8pt) printed straight over the
 // neighbouring label ("merchant@hdfc" at 21.18mm never triggered it, which
 // is why the original test fixture missed this). The fix gives the UPI ID
 // its own full-width row instead of sharing a row with Swift Code.
@@ -387,7 +387,7 @@ func TestRender_LongUPIID_FitsWithinBankBox(t *testing.T) {
 	d.pdf.AddPage()
 	d.pdf.SetFont(FontFamily, "", 8)
 
-	longVPA := "rajenderelectricals@rbl" // the reported overflowing VPA (30.67mm)
+	longVPA := "exampleelectricals@bank" // as wide as the VPA that overflowed (33.67mm)
 	if w := d.pdf.GetStringWidth(longVPA); w > valueW {
 		t.Errorf("VPA %q is %.2fmm wide, wider than the %.2fmm the bank box's UPI row allows", longVPA, w, valueW)
 	}
@@ -423,7 +423,7 @@ func TestBankBoxHeight_GrowsPerConditionalRow(t *testing.T) {
 		t.Errorf("domestic bankBoxHeight without UPI ID = %v, want %v (base rows only)", got, want)
 	}
 
-	dom.Bank.UPIID = "rajenderelectricals@rbl"
+	dom.Bank.UPIID = "exampleelectricals@bank"
 	if got, want := bankBoxHeight(dom), bankBoxBaseH+bankRowH; got != want {
 		t.Errorf("domestic bankBoxHeight with UPI ID = %v, want %v (base + one full-width row)", got, want)
 	}
