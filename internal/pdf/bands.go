@@ -54,13 +54,10 @@ func (d *doc) drawTitleAndCopyBox(inv *model.Invoice) {
 	d.pdf.SetXY(bx, by+8.5)
 	d.pdf.CellFormat(boxW, 4, sub, "", 0, "C", false, 0, "")
 
-	// Note: the dashed copy-type box (top right) is boxH=14mm tall starting
-	// at this band's y0, so the gap below the title must stay >= 14mm on
-	// that side or the box's dashed border will cross into the sender-meta
-	// text that starts at this y. Kept at the original 13mm for that
-	// reason — do not shrink further without also shrinking the box.
+	// Start the sender band below the copy-type box, with a gap. Otherwise the
+	// border of the box touches the invoice date.
 	d.setNormalText()
-	d.pdf.SetXY(marginL, y0+13)
+	d.pdf.SetXY(marginL, y0+boxH+2)
 }
 
 func copySubLabel(copyType string) string {
@@ -76,14 +73,17 @@ func copySubLabel(copyType string) string {
 
 // ---- Sender block (left: logo/company) + Sender meta (right) ----------
 
+// senderLogoSize is the width and height of the logo in the sender block.
+const senderLogoSize = 18.0
+
 func (d *doc) drawSenderBlock(inv *model.Invoice, y0 float64) float64 {
 	x := marginL
 	logoW := 0.0
 	if inv.Seller.LogoPath != "" {
 		if info, err := os.Stat(inv.Seller.LogoPath); err == nil && !info.IsDir() {
 			if ext := strings.ToLower(filepath.Ext(inv.Seller.LogoPath)); ext == ".png" || ext == ".jpg" || ext == ".jpeg" {
-				d.pdf.ImageOptions(inv.Seller.LogoPath, x, y0, 18, 18, false, imageOptionsFor(ext), 0, "")
-				logoW = 21
+				d.pdf.ImageOptions(inv.Seller.LogoPath, x, y0, senderLogoSize, senderLogoSize, false, imageOptionsFor(ext), 0, "")
+				logoW = senderLogoSize + 3
 			}
 		}
 	}
@@ -98,7 +98,7 @@ func (d *doc) drawSenderBlock(inv *model.Invoice, y0 float64) float64 {
 
 	d.pdf.SetFont(FontFamily, "", 8)
 	d.setNormalText()
-	for _, line := range inv.Seller.AddressLines {
+	for _, line := range inv.Seller.PostalLines() {
 		d.pdf.SetXY(textX, y)
 		d.pdf.CellFormat(90, 3.6, line, "", 0, "L", false, 0, "")
 		y += 3.6
@@ -112,6 +112,11 @@ func (d *doc) drawSenderBlock(inv *model.Invoice, y0 float64) float64 {
 		d.pdf.SetXY(textX, y)
 		d.pdf.CellFormat(90, 3.6, inv.Seller.Email, "", 0, "L", false, 0, "")
 		y += 3.6
+	}
+	// The caller draws a line below this block. Keep it below the logo, which is
+	// taller than a short address.
+	if logoW > 0 {
+		y = maxF(y, y0+senderLogoSize)
 	}
 	return y
 }

@@ -219,7 +219,7 @@ func (d *doc) classicSellerBlock(inv *model.Invoice, y0 float64) float64 {
 	yy += 4.6
 
 	d.pdf.SetFont(FontFamily, "", 8)
-	for _, line := range inv.Seller.AddressLines {
+	for _, line := range inv.Seller.PostalLines() {
 		for _, wrapped := range d.wrapText(line, textW) {
 			d.pdf.SetXY(tx, yy)
 			d.pdf.CellFormat(textW, 3.6, wrapped, "", 0, "L", false, 0, "")
