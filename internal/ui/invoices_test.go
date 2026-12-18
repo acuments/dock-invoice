@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -202,22 +203,39 @@ func TestInvoicesScreen_HeaderRowIsAlwaysVisible(t *testing.T) {
 
 // ---- C3: user-controlled sorting on top of a sensible default -------------
 
-// TestInvoicesScreen_DefaultOrderIsStoreOrder checks that, absent any
-// header click, the screen leaves ListInvoices' own ordering (most
-// recently created first) alone rather than silently re-sorting it.
-func TestInvoicesScreen_DefaultOrderIsStoreOrder(t *testing.T) {
+// TestInvoicesScreen_DefaultOrderIsNewestDateFirst checks the order before any
+// header click. The invoices are created out of date order, as when a user
+// enters old invoices later.
+func TestInvoicesScreen_DefaultOrderIsNewestDateFirst(t *testing.T) {
 	s, db := newTestInvoicesScreen(t)
-	seedInvoice(t, db, "A-1", "Alice", time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC))
-	seedInvoice(t, db, "B-1", "Bob", time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC))
-	seedInvoice(t, db, "C-1", "Carol", time.Date(2024, 1, 3, 0, 0, 0, 0, time.UTC))
+	seedInvoice(t, db, "MAR-26", "Alice", time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC))
+	seedInvoice(t, db, "OCT-24", "Bob", time.Date(2024, 10, 1, 0, 0, 0, 0, time.UTC))
+	seedInvoice(t, db, "JAN-25", "Carol", time.Date(2025, 1, 31, 0, 0, 0, 0, time.UTC))
 	s.Reload()
 
-	if s.sortCol != -1 {
-		t.Fatalf("sortCol = %d, want -1 (no user override) before any header click", s.sortCol)
-	}
-	want := []string{"C-1", "B-1", "A-1"} // most recently inserted (highest id) first
+	want := []string{"MAR-26", "JAN-25", "OCT-24"}
 	if got := numbersOf(s.invoices); !reflect.DeepEqual(got, want) {
 		t.Errorf("default order = %v, want %v", got, want)
+	}
+	if got := s.headerCells[colDate].Text; got != "DATE ▼" {
+		t.Errorf("Date header = %q, want it to show the default sort", got)
+	}
+}
+
+// TestInvoicesScreen_SameDateKeepsCreationOrder checks that invoices with the
+// same date stay most recently created first, whatever their time of day.
+func TestInvoicesScreen_SameDateKeepsCreationOrder(t *testing.T) {
+	s, db := newTestInvoicesScreen(t)
+	var want []string
+	for i := 0; i < 30; i++ { // more rows than the sort handles in one block
+		number := fmt.Sprintf("N-%02d", i)
+		// The time of day runs against the creation order.
+		seedInvoice(t, db, number, "Alice", time.Date(2024, 10, 1, 12, 59-i, 0, 0, time.UTC))
+		want = append([]string{number}, want...)
+	}
+	s.Reload()
+	if got := numbersOf(s.invoices); !reflect.DeepEqual(got, want) {
+		t.Errorf("order of invoices with the same date = %v, want %v", got, want)
 	}
 }
 
@@ -938,7 +956,7 @@ func TestInvoicesScreen_PaginationNextPrevNavigatesAndClearsSelection(t *testing
 	seedInvoice(t, db, "E-1", "Eve", time.Date(2024, 1, 5, 0, 0, 0, 0, time.UTC))
 	s.Reload()
 
-	// Store order is most-recently-created first: E, D, C, B, A.
+	// The default order is newest date first: E, D, C, B, A.
 	if got, want := numbersOf(s.invoices[:2]), []string{"E-1", "D-1"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("first page of filtered set = %v, want %v", got, want)
 	}
@@ -1053,7 +1071,7 @@ func TestInvoicesScreen_EditRowRespectsPageOffset(t *testing.T) {
 	seedInvoice(t, db, "C-1", "Carol", time.Date(2024, 1, 3, 0, 0, 0, 0, time.UTC))
 	seedInvoice(t, db, "D-1", "Dave", time.Date(2024, 1, 4, 0, 0, 0, 0, time.UTC))
 	s.Reload()
-	// Store order is most-recently-created first: D, C, B, A.
+	// The default order is newest date first: D, C, B, A.
 	// Page 0: D, C. Page 1: B, A. editRow(0) on page 1 must open B, not D.
 	s.changePage(1)
 	s.editRow(0)

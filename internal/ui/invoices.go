@@ -220,12 +220,9 @@ type InvoicesScreen struct {
 	// stay disabled until there is one (see syncActionState).
 	rowActions []*widget.Button
 
-	// sortCol/sortAsc record the user's chosen column sort, applied on top
-	// of the store's own ordering by clicking a header cell (see
-	// handleHeaderClick/applySort). sortCol == -1 means no override: the
-	// list stays in the order ListInvoices returns it (most recently
-	// created first), which is already the sensible default for "find the
-	// invoice I just made".
+	// sortCol/sortAsc record the current column sort (see
+	// handleHeaderClick/applySort). The list starts with the newest invoice
+	// date first; a click on a header cell changes the sort.
 	sortCol int
 	sortAsc bool
 }
@@ -237,7 +234,7 @@ type InvoicesScreen struct {
 //     app to the editor tab/window (New/Clone/Edit all route through this).
 //   - renderAndSave renders an invoice's PDF and returns the output path.
 func NewInvoicesScreen(win fyne.Window, db invoicesStore, getSettings func() model.Settings, onOpenEditor func(*EditorState), renderAndSave func(model.Invoice) (string, error)) *InvoicesScreen {
-	s := &InvoicesScreen{win: win, db: db, getSettings: getSettings, onOpenEditor: onOpenEditor, renderAndSave: renderAndSave, selected: -1, sortCol: -1, pageSize: invoicePageSize}
+	s := &InvoicesScreen{win: win, db: db, getSettings: getSettings, onOpenEditor: onOpenEditor, renderAndSave: renderAndSave, selected: -1, sortCol: colDate, sortAsc: defaultSortAscending(colDate), pageSize: invoicePageSize}
 	s.build()
 	s.Reload()
 	return s
@@ -753,13 +750,10 @@ func defaultSortAscending(col int) bool {
 	}
 }
 
-// applySort reorders s.invoices in place per s.sortCol/s.sortAsc. sortCol
-// == -1 (the initial state, and the state after every Reload) means "no
-// user override": the store's own order is left untouched. ListInvoices
-// returns rows most-recently-created first, which is already the sensible
-// default for this screen's primary job — finding an invoice to clone.
+// applySort reorders s.invoices in place per s.sortCol/s.sortAsc. Rows with
+// equal values keep the order of ListInvoices: most recently created first.
 func (s *InvoicesScreen) applySort() {
-	if s.sortCol < 0 || len(s.invoices) < 2 {
+	if len(s.invoices) < 2 {
 		return
 	}
 	// Compute each row's derived totals once up front rather than calling
@@ -769,7 +763,11 @@ func (s *InvoicesScreen) applySort() {
 	cgstTotal := make([]money.Amount, len(s.invoices))
 	sgstTotal := make([]money.Amount, len(s.invoices))
 	igstTotal := make([]money.Amount, len(s.invoices))
+	// Compare calendar days only: the date of a new invoice can also hold the
+	// time of day, which must not affect the order.
+	day := make([]string, len(s.invoices))
 	for i := range s.invoices {
+		day[i] = s.invoices[i].Date.Format("2006-01-02")
 		result := calc.ComputeInvoice(&s.invoices[i])
 		inrTotal[i] = result.GrandTotal
 		usdTotal[i] = result.TotalUSD
@@ -786,10 +784,15 @@ func (s *InvoicesScreen) applySort() {
 	}
 	less := func(a, b int) bool {
 		i, j := idx[a], idx[b]
+		if !s.sortAsc {
+			// Swap the rows instead of negating the result. With a negated
+			// result, two equal rows would each sort before the other.
+			i, j = j, i
+		}
 		var lt bool
 		switch s.sortCol {
 		case colDate:
-			lt = s.invoices[i].Date.Before(s.invoices[j].Date)
+			lt = day[i] < day[j]
 		case colNumber:
 			lt = s.invoices[i].Number < s.invoices[j].Number
 		case colCustomer:
@@ -806,9 +809,6 @@ func (s *InvoicesScreen) applySort() {
 			lt = inrTotal[i] < inrTotal[j]
 		case colUSDTotal:
 			lt = usdTotal[i] < usdTotal[j]
-		}
-		if !s.sortAsc {
-			return !lt
 		}
 		return lt
 	}
